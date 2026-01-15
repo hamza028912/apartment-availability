@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Apartment Availability</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a237e 0%, #0d47a1 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .login-container {
+            max-width: 400px;
+            margin: 100px auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+        }
+
+        .login-container h1 {
+            color: #1a237e;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .login-container p {
+            color: #666;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .form-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1rem;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: #1565c0;
+        }
+
+        .login-btn {
+            width: 100%;
+            padding: 12px;
+            background: #1565c0;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .login-btn:hover {
+            background: #0d47a1;
+        }
+
+        .error-msg {
+            color: #d32f2f;
+            text-align: center;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: none;
+        }
+
+        .container.active {
+            display: block;
+        }
+
+        header {
+            background: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left h1 {
+            font-size: 2rem;
+            color: #1a237e;
+            margin-bottom: 5px;
+        }
+
+        .admin-badge {
+            background: #4caf50;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            display: inline-block;
+        }
+
+        .current-datetime {
+            color: #1565c0;
+            font-size: 0.9rem;
+        }
+
+        .logout-btn {
+            padding: 10px 20px;
+            background: #d32f2f;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .logout-btn:hover {
+            background: #b71c1c;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 60px 20px;
+            background: white;
+            border-radius: 15px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #1565c0;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .apartments-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+
+        .apartment-card {
+            background: white;
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.3);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .apartment-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 12px rgba(0,0,0,0.4);
+        }
+
+        .apartment-image {
+            width: 100%;
+            height: 200px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: white;
+        }
+
+        .apartment-info {
+            padding: 20px;
+        }
+
+        .apartment-name {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #1a237e;
+            margin-bottom: 10px;
+        }
+
+        .location {
+            display: flex;
+            align-items: center;
+            color: #666;
+            margin-bottom: 15px;
+            font-size: 0.9rem;
+        }
+
+        .location::before {
+            content: "📍";
+            margin-right: 5px;
+        }
+
+        .amenities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .amenity-tag {
+            background: #e3f2fd;
+            color: #1565c0;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+        }
+
+        .edit-btn {
+            width: 100%;
+            padding: 12px;
+            background: #ff9800;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .edit-btn:hover {
+            background: #f57c00;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.6);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 15px;
+            max-width: 900px;
+            width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+            padding: 30px;
+            position: relative;
+        }
+
+        .close-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #666;
+            background: none;
+            border: none;
+        }
+
+        .close-btn:hover {
+            color: #000;
+        }
+
+        .modal-header {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #1a237e;
+            margin-bottom: 20px;
+        }
+
+        .instructions {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            color: #856404;
+        }
+
+        .images-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 250px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2rem;
+            color: white;
+        }
+
+        .calendar-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .nav-btn {
+            padding: 10px 20px;
+            background: #e0e0e0;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: background 0.3s;
+        }
+
+        .nav-btn:hover {
+            background: #bdbdbd;
+        }
+
+        .current-month {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1a237e;
+        }
+
+        .calendar {
+            margin-bottom: 20px;
+        }
+
+        .weekdays {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .weekday {
+            text-align: center;
+            font-weight: 600;
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .days-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .day {
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            border: 2px solid;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .day:hover {
+            transform: scale(1.05);
+        }
+
+        .day.available {
+            background: #e8f5e9;
+            border-color: #81c784;
+            color: #2e7d32;
+        }
+
+        .day.booked {
+            background: #ffebee;
+            border-color: #e57373;
+            color: #c62828;
+        }
+
+        .day.today {
+            box-shadow: 0 0 0 3px #1565c0;
+        }
+
+        .legend {
+            display: flex;
+            gap: 30px;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+            border: 2px solid;
+        }
+
+        .legend-box.available {
+            background: #e8f5e9;
+            border-color: #81c784;
+        }
+
+        .legend-box.booked {
+            background: #ffebee;
+            border-color: #e57373;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 12px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 20px;
+        }
+
+        .save-btn:hover {
+            background: #388e3c;
+        }
+
+        .save-btn:disabled {
+            background: #9e9e9e;
+            cursor: not-allowed;
+        }
+
+        @media (max-width: 768px) {
+            .images-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container" id="loginContainer">
+        <h1>🔐 Admin Login</h1>
+        <p>Enter your credentials to manage apartments</p>
+        <form onsubmit="return false;">
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input type="email" id="email" placeholder="Enter your email" required>
+            </div>
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" placeholder="Enter your password" required>
+            </div>
+            <button type="button" class="login-btn" onclick="login()">Login</button>
+        </form>
+        <div class="error-msg" id="errorMsg">Incorrect credentials. Please try again.</div>
+    </div>
+
+    <div class="container" id="adminContainer">
+        <header>
+            <div class="header-left">
+                <h1>Admin Dashboard <span class="admin-badge">ADMIN</span></h1>
+                <p class="current-datetime" id="datetime"></p>
+            </div>
+            <button class="logout-btn" onclick="logout()">Logout</button>
+        </header>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Loading apartments...</p>
+        </div>
+
+        <div id="apartments" class="apartments-grid"></div>
+
+        <div id="modal" class="modal">
+            <div class="modal-content">
+                <button class="close-btn" onclick="closeModal()">×</button>
+                <h2 class="modal-header" id="modalTitle"></h2>
+                
+                <div class="instructions">
+                    <strong>💡 Click on any date to toggle availability:</strong>
+                    <br>Green = Available | Red = Booked
+                    <br><br>
+                    <strong>Changes are saved automatically to Firebase!</strong>
+                </div>
+                
+                <div id="modalImages" class="images-grid"></div>
+
+                <div class="calendar-controls">
+                    <button class="nav-btn" onclick="changeMonth(-1)">← Previous</button>
+                    <span class="current-month" id="currentMonth"></span>
+                    <button class="nav-btn" onclick="changeMonth(1)">Next →</button>
+                </div>
+
+                <div class="calendar">
+                    <div class="weekdays">
+                        <div class="weekday">Sun</div>
+                        <div class="weekday">Mon</div>
+                        <div class="weekday">Tue</div>
+                        <div class="weekday">Wed</div>
+                        <div class="weekday">Thu</div>
+                        <div class="weekday">Fri</div>
+                        <div class="weekday">Sat</div>
+                    </div>
+                    <div id="daysGrid" class="days-grid"></div>
+                </div>
+
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-box available"></div>
+                        <span>Available</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-box booked"></div>
+                        <span>Booked</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js';
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js';
+        import { getFirestore, collection, getDocs, doc, setDoc } from 'https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js';
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyBpbuLOzVGzNQUkLLDzqNrGOKRkb_j6We8",
+            authDomain: "apartment-availability-94304.firebaseapp.com",
+            projectId: "apartment-availability-94304",
+            storageBucket: "apartment-availability-94304.firebasestorage.app",
+            messagingSenderId: "1045208739606",
+            appId: "1:1045208739606:web:2afeb3d68954007fbe2a37"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+
+        let apartments = [];
+        let selectedApartment = null;
+        let currentMonth = new Date();
+
+        onAuthStateChanged(auth, (user) => {
+            if (user) {
+                document.getElementById('loginContainer').style.display = 'none';
+                document.getElementById('adminContainer').classList.add('active');
+                loadApartments();
+            } else {
+                document.getElementById('adminContainer').classList.remove('active');
+                document.getElementById('loginContainer').style.display = 'block';
+            }
+        });
+
+        window.login = async function() {
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            
+            try {
+                await signInWithEmailAndPassword(auth, email, password);
+                document.getElementById('errorMsg').style.display = 'none';
+            } catch (error) {
+                console.error('Login error:', error);
+                document.getElementById('errorMsg').style.display = 'block';
+            }
+        };
+
+        window.logout = async function() {
+            await signOut(auth);
+            document.getElementById('email').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('errorMsg').style.display = 'none';
+        };
+
+        function updateDateTime() {
+            const now = new Date();
+            const options = { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+                second: '2-digit',
+                hour12: true
+            };
+            const elem = document.getElementById('datetime');
+            if (elem) {
+                elem.textContent = 'Last Updated: ' + now.toLocaleDateString('en-US', options);
+            }
+        }
+
+        async function loadApartments() {
+            try {
+                const querySnapshot = await getDocs(collection(db, 'apartments'));
+                
+                if (querySnapshot.empty) {
+                    apartments = [
+                        {
+                            id: "1",
+                            name: "Apartment 1",
+                            location: "Qalaat Bishah, Asir Region",
+                            amenities: ["WiFi", "Kitchen", "Parking", "Air Conditioning"],
+                            blockedDates: []
+                        },
+                        {
+                            id: "2",
+                            name: "Apartment 2",
+                            location: "Qalaat Bishah, Asir Region",
+                            amenities: ["WiFi", "Kitchen", "Parking", "Air Conditioning"],
+                            blockedDates: []
+                        },
+                        {
+                            id: "3",
+                            name: "Apartment 3",
+                            location: "Qalaat Bishah, Asir Region",
+                            amenities: ["WiFi", "Kitchen", "Parking", "Air Conditioning"],
+                            blockedDates: []
+                        }
+                    ];
+                    
+                    for (const apt of apartments) {
+                        await setDoc(doc(db, 'apartments', apt.id), apt);
+                    }
+                } else {
+                    apartments = querySnapshot.docs.map(doc => ({
+                        id: doc.id,
+                        ...doc.data()
+                    }));
+                }
+                
+                document.getElementById('loading').style.display = 'none';
+                renderApartments();
+            } catch (error) {
+                console.error('Error loading apartments:', error);
+                document.getElementById('loading').innerHTML = '<p>Error loading data. Please refresh.</p>';
+            }
+        }
+
+        function isDateBlocked(date, apartment) {
+            const dateStr = date.getFullYear() + '-' + 
+                         String(date.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(date.getDate()).padStart(2, '0');
+            return apartment.blockedDates && apartment.blockedDates.indexOf(dateStr) !== -1;
+        }
+
+        async function toggleDate(date) {
+            const dateStr = date.getFullYear() + '-' + 
+                         String(date.getMonth() + 1).padStart(2, '0') + '-' + 
+                         String(date.getDate()).padStart(2, '0');
+            
+            if (!selectedApartment.blockedDates) {
+                selectedApartment.blockedDates = [];
+            }
+            
+            const index = selectedApartment.blockedDates.indexOf(dateStr);
+            if (index !== -1) {
+                selectedApartment.blockedDates.splice(index, 1);
+            } else {
+                selectedApartment.blockedDates.push(dateStr);
+            }
+            
+            try {
+                await setDoc(doc(db, 'apartments', selectedApartment.id), selectedApartment);
+                renderCalendar();
+            } catch (error) {
+                console.error('Error saving:', error);
+                alert('Error saving changes. Please try again.');
+            }
+        }
+
+        function renderApartments() {
+            const container = document.getElementById('apartments');
+            container.innerHTML = '';
+            
+            apartments.forEach(apt => {
+                const card = document.createElement('div');
+                card.className = 'apartment-card';
+                
+                const amenitiesHtml = apt.amenities.slice(0, 3).map(a => 
+                    `<span class="amenity-tag">${a}</span>`
+                ).join('');
+                
+                card.innerHTML = `
+                    <div class="apartment-image">🏠</div>
+                    <div class="apartment-info">
+                        <h2 class="apartment-name">${apt.name}</h2>
+                        <p class="location">${apt.location}</p>
+                        <div class="amenities">${amenitiesHtml}</div>
+                        <button class="edit-btn" onclick="window.openModal('${apt.id}')">Edit Availability</button>
+                    </div>
+                `;
+                
+                container.appendChild(card);
+            });
+        }
+
+        window.openModal = function(apartmentId) {
+            selectedApartment = apartments.find(a => a.id === apartmentId);
+            currentMonth = new Date();
+            
+            document.getElementById('modalTitle').textContent = selectedApartment.name;
+            
+            const imagesContainer = document.getElementById('modalImages');
+            imagesContainer.innerHTML = '<div class="modal-image">🏠</div><div class="modal-image">📍</div>';
+            
+            renderCalendar();
+            document.getElementById('modal').classList.add('active');
+        };
+
+        window.closeModal = function() {
+            document.getElementById('modal').classList.remove('active');
+        };
+
+        window.changeMonth = function(offset) {
+            currentMonth = new Date(currentMonth.getFullYear(), currentMonth.getMonth() + offset, 1);
+            renderCalendar();
+        };
+
+        function renderCalendar() {
+            const monthName = currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+            document.getElementById('currentMonth').textContent = monthName;
+            
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            const firstDay = new Date(year, month, 1);
+            const lastDay = new Date(year, month + 1, 0);
+            const daysInMonth = lastDay.getDate();
+            const startingDayOfWeek = firstDay.getDay();
+            
+            const daysGrid = document.getElementById('daysGrid');
+            daysGrid.innerHTML = '';
+            
+            for (let i = 0; i < startingDayOfWeek; i++) {
+                const emptyDay = document.createElement('div');
+                daysGrid.appendChild(emptyDay);
+            }
+            
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const blocked = isDateBlocked(date, selectedApartment);
+                const isToday = date.toDateString() === new Date().toDateString();
+                
+                const dayDiv = document.createElement('div');
+                dayDiv.className = 'day ' + (blocked ? 'booked' : 'available') + (isToday ? ' today' : '');
+                dayDiv.textContent = day;
+                
+                dayDiv.addEventListener('click', () => toggleDate(date));
+                
+                daysGrid.appendChild(dayDiv);
+            }
+        }
+
+        document.getElementById('modal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                window.closeModal();
+            }
+        });
+
+        updateDateTime();
+        setInterval(updateDateTime, 1000);
+    </script>
+</body>
+</html>
