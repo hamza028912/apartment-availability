@@ -38,6 +38,19 @@
             color: #5e5e5e;
             font-size: 1.1rem;
             margin-bottom: 10px;
+            line-height: 1.6;
+        }
+        
+        .subtitle a {
+            color: #1565c0;
+            text-decoration: none;
+            font-weight: bold;
+            border-bottom: 2px solid transparent;
+            transition: border-color 0.3s;
+        }
+
+        .subtitle a:hover {
+            border-bottom: 2px solid #1565c0;
         }
 
         .current-datetime {
@@ -95,6 +108,9 @@
             justify-content: center;
             font-size: 3rem;
             color: white;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
         }
 
         .apartment-info {
@@ -204,16 +220,17 @@
             margin-bottom: 20px;
         }
 
+        /* UPDATED: Changed grid to 1 column so the image fills the width */
         .images-grid {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: 1fr; 
             gap: 15px;
             margin-bottom: 30px;
         }
 
         .modal-image {
             width: 100%;
-            height: 250px;
+            height: 300px; /* Increased height slightly for better visibility */
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             border-radius: 10px;
             display: flex;
@@ -221,6 +238,8 @@
             justify-content: center;
             font-size: 2rem;
             color: white;
+            background-size: cover;
+            background-position: center;
         }
 
         .calendar-controls {
@@ -331,10 +350,6 @@
         }
 
         @media (max-width: 768px) {
-            .images-grid {
-                grid-template-columns: 1fr;
-            }
-            
             h1 {
                 font-size: 2rem;
             }
@@ -344,9 +359,17 @@
 <body>
     <div class="container">
         <header>
-            <h1>الشقق المتاحة وغير المتاحة</h1>
-            <p class="subtitle">Find your perfect stay in Hassan</p>
-            <p class="current-datetime" id="datetime"></p>
+            <h1>اتاحات الشقق</h1>
+             <p class="current-datetime" id="datetime"></p>
+            <p class="subtitle">
+                <br><br>
+                📌 للتأكيد النهائي يرجى إرسال:
+                <br>
+                اسم الشقة + تاريخ الدخول والخروج + عدد الضيوف
+                <br>
+                وسيتم الرد فوراً ✅
+            </p>
+            <a href="https://wa.me/c/966558309921" target="_blank">https://wa.me/c/966558309921</a>
         </header>
 
         <div class="loading" id="loading">
@@ -364,9 +387,9 @@
                 <div id="modalImages" class="images-grid"></div>
 
                 <div class="calendar-controls">
-                    <button class="nav-btn" onclick="changeMonth(-1)">← قبل</button>
+                    <button class="nav-btn" onclick="changeMonth(-1)">← Previous</button>
                     <span class="current-month" id="currentMonth"></span>
-                    <button class="nav-btn" onclick="changeMonth(1)">التالي →</button>
+                    <button class="nav-btn" onclick="changeMonth(1)">Next →</button>
                 </div>
 
                 <div class="calendar">
@@ -385,11 +408,11 @@
                 <div class="legend">
                     <div class="legend-item">
                         <div class="legend-box available"></div>
-                        <span>متاحة</span>
+                        <span>متاح</span>
                     </div>
                     <div class="legend-item">
                         <div class="legend-box booked"></div>
-                        <span>محجوزة</span>
+                        <span>محجوز</span>
                     </div>
                 </div>
             </div>
@@ -440,24 +463,27 @@
                     apartments = [
                         {
                             id: "1",
-                            name: "شقة 1",
+                            name: "Apartment 1",
                             location: "Qalaat Bishah, Asir Region",
                             amenities: ["WiFi", "Kitchen", "Parking", "Air Conditioning"],
-                            blockedDates: []
+                            blockedDates: [],
+                            image: "apartment1.jpeg"
                         },
                         {
                             id: "2",
-                            name: "شقة 2",
+                            name: "Apartment 2",
                             location: "Qalaat Bishah, Asir Region",
                             amenities: ["WiFi", "Kitchen", "Parking", "Air Conditioning"],
-                            blockedDates: []
+                            blockedDates: [],
+                            image: "2.jpeg"
                         },
                         {
                             id: "3",
-                            name: "شقة 3",
+                            name: "Apartment 3",
                             location: "Qalaat Bishah, Asir Region",
                             amenities: ["WiFi", "Kitchen", "Parking", "Air Conditioning"],
-                            blockedDates: []
+                            blockedDates: [],
+                            image: "3.jpeg" 
                         }
                     ];
                 } else {
@@ -506,13 +532,22 @@
                     `<span class="amenity-tag">${a}</span>`
                 ).join('');
                 
+                if(apt.id === "1" && !apt.image) apt.image = "apartment1.jpeg";
+                if(apt.id === "2" && !apt.image) apt.image = "2.jpeg";
+                if(apt.id === "3" && !apt.image) apt.image = "3.jpeg";
+
+                const imageStyle = apt.image ? `background-image: url('${apt.image}');` : '';
+                const imageContent = apt.image ? '' : '🏠';
+                
                 card.innerHTML = `
-                    <div class="apartment-image">🏠</div>
+                    <div class="apartment-image" style="${imageStyle}">
+                        ${imageContent}
+                    </div>
                     <div class="apartment-info">
                         <h2 class="apartment-name">${apt.name}</h2>
                         <p class="location">${apt.location}</p>
                         <div class="amenities">${amenitiesHtml}</div>
-                        <button class="check-btn" onclick="window.openModal('${apt.id}')">Check Availability</button>
+                        <button class="check-btn" onclick="window.openModal('${apt.id}')">المتاح</button>
                     </div>
                 `;
                 
@@ -527,7 +562,15 @@
             document.getElementById('modalTitle').textContent = selectedApartment.name;
             
             const imagesContainer = document.getElementById('modalImages');
-            imagesContainer.innerHTML = '<div class="modal-image">🏠</div><div class="modal-image">📍</div>';
+            
+            // UPDATED: Now only showing ONE div for the main image
+            if (selectedApartment.image) {
+                imagesContainer.innerHTML = `
+                    <div class="modal-image" style="background-image: url('${selectedApartment.image}');"></div>
+                `;
+            } else {
+                imagesContainer.innerHTML = '<div class="modal-image">🏠</div>';
+            }
             
             renderCalendar();
             document.getElementById('modal').classList.add('active');
